@@ -38,7 +38,7 @@
   "homepage": "https://loginllama.app/for-authjs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/joshghent/authjs-loginllama.git"
+    "url": "git+https://github.com/Loginllama/authjs-loginllama.git"
   },
   "license": "MIT",
   "engines": {
