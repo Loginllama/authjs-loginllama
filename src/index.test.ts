@@ -6,11 +6,14 @@ import { withLoginLlama } from './index.ts';
 
 // Stands in for the LoginLlama API: answers with `score`, records each call.
 let score: number | 'down' | 'error' = 0;
+let action: string | undefined;
 let calls: {
   identity_key: string;
   authentication_outcome: string;
   ip_address?: string;
   user_agent?: string;
+  device_id?: string;
+  timezone?: string;
 }[] = [];
 const realFetch = globalThis.fetch;
 let source: string | null = null;
@@ -21,7 +24,13 @@ globalThis.fetch = async (input, init) => {
     calls.push(JSON.parse(String(init?.body)));
     if (score === 'error') return new Response('boom', { status: 500 });
     return Response.json({
-      data: { attributes: { risk_score: score, risk_codes: [] } }
+      data: {
+        attributes: {
+          risk_score: score,
+          risk_codes: [],
+          ...(action ? { recommended_action: action } : {})
+        }
+      }
     });
   }
   return realFetch(input, init);
@@ -54,7 +63,8 @@ async function signIn(
     headers = {
       'x-forwarded-for': '203.0.113.7, 10.0.0.1',
       'user-agent': 'Mozilla/5.0 (test)'
-    } as Record<string, string>
+    } as Record<string, string>,
+    fields = {} as Record<string, string>
   } = {}
 ) {
   const csrf = await Auth(new Request('http://localhost/auth/csrf'), config);
@@ -72,7 +82,7 @@ async function signIn(
         ...headers,
         cookie
       },
-      body: new URLSearchParams({ csrfToken, email, password })
+      body: new URLSearchParams({ csrfToken, email, password, ...fields })
     }),
     config
   );
@@ -85,7 +95,45 @@ async function signIn(
 
 beforeEach(() => {
   score = 0;
+  action = undefined;
   calls = [];
+});
+
+test('sends the device and time zone from the browser header', async () => {
+  await signIn(PASSWORD, {
+    headers: {
+      'x-loginllama-client': '{"device_id":"tm_abc","timezone":"Europe/London"}'
+    }
+  });
+  assert.equal(calls[0].device_id, 'tm_abc');
+  assert.equal(calls[0].timezone, 'Europe/London');
+});
+
+test('reads them from a loginllama_client form field too', async () => {
+  await signIn(PASSWORD, {
+    fields: { loginllama_client: '{"timezone":"Asia/Tokyo","device_id":7}' }
+  });
+  assert.equal(calls[0].timezone, 'Asia/Tokyo');
+  assert.equal(calls[0].device_id, undefined);
+});
+
+test('refuses a sign-in the API says to deny', async () => {
+  score = 7;
+  action = 'deny';
+  const { sessionSet } = await signIn();
+  assert.equal(sessionSet, false);
+});
+
+test('lets a step-up through by default, and refuses it when asked', async () => {
+  score = 6;
+  action = 'step_up';
+  assert.equal((await signIn()).sessionSet, true);
+
+  const { sessionSet, location } = await signIn(PASSWORD, {
+    config: makeConfig({ stepUp: 'refuse' })
+  });
+  assert.equal(sessionSet, false);
+  assert.match(location, /code=step_up/);
 });
 
 test('lets a low-risk sign-in through and reports success', async () => {

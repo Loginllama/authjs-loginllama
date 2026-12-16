@@ -43,9 +43,10 @@ It works the same with SvelteKit, Express and anything else on `@auth/core`.
 Your `authorize` runs first. When it accepts the password, the package sends
 the email, IP address and user agent to LoginLlama. It gets back a score from 0
 to 10 and reason codes such as `known_tor_exit_node`, `known_vpn`,
-`impossible_travel_detected`, `new_login_location` and `known_bot`. At 8 or
-above the sign-in fails with `RiskySignIn`, and Auth.js sends the user back to
-the sign-in page with `?code=risky_sign_in`.
+`impossible_travel_detected`, `new_login_location` and `known_bot`, and a
+`recommended_action`. When it says `deny` (8 and above) the sign-in fails with
+`RiskySignIn`, and Auth.js sends the user back to the sign-in page with
+`?code=risky_sign_in`.
 
 When `authorize` returns `null` the package reports a failed attempt. That is
 how LoginLlama spots someone guessing passwords, and how it learns each user's
@@ -61,14 +62,35 @@ through. A fraud check should never lock your users out.
 ```ts
 withLoginLlama(authorize, {
   apiKey: process.env.LOGINLLAMA_API_KEY, // the default
-  blockAt: 8, // refuse at this score or above
+  stepUp: 'allow', // or 'refuse' for a score of 6 or 7
+  blockAt: undefined, // set a score to refuse at instead of following LoginLlama
   identify: (credentials) => String(credentials.email) // the default
 });
 ```
 
-Start at 8 and lower it once you have watched real scores for a week.
-LoginLlama marks anything above 5 as risky. If your users sign in with a
-username, point `identify` at that field.
+By default the wrapper follows LoginLlama's `recommended_action`: it refuses
+`deny` (8 and above) and lets the rest through. For a score of 6 or 7
+LoginLlama recommends a step up. With `stepUp: 'refuse'` the sign-in fails with
+code `step_up`, so your page can offer a magic link or an emailed code. If your
+users sign in with a username, point `identify` at that field.
+
+## Send the device and time zone
+
+The browser's device id and time zone tell apart two laptops running Chrome on
+Windows, and catch a VPN no list knows. Send them as a credential:
+
+```ts
+import { collectClientContext } from 'loginllama/browser';
+
+await signIn('credentials', {
+  email,
+  password,
+  loginllama_client: await collectClientContext()
+});
+```
+
+The wrapper also reads an `X-LoginLlama-Client` header. Anything malformed is
+dropped, never sent.
 
 ## Show the error
 
@@ -76,7 +98,10 @@ username, point `identify` at that field.
 // app/login/page.tsx
 const code = searchParams.code;
 if (code === 'risky_sign_in') {
-  // Tell them why, and offer a password reset or support link.
+  // Don't say why. Offer a password reset or a support link.
+}
+if (code === 'step_up') {
+  // Offer a magic link or an emailed code.
 }
 ```
 
