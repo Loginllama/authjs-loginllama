@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/Loginllama/authjs-loginllama/compare/authjs-loginllama-v1.0.1...authjs-loginllama-v1.1.0) (2026-12-18)
+
+
+### Features
+
+* follow recommended_action, and send device and time zone ([#14](https://github.com/Loginllama/authjs-loginllama/issues/14)) ([36cfe9c](https://github.com/Loginllama/authjs-loginllama/commit/36cfe9ce0f7f4ba3028258e2e674d312d9f15ef1))
+
 ## [1.0.1](https://github.com/Loginllama/authjs-loginllama/compare/authjs-loginllama-v1.0.0...authjs-loginllama-v1.0.1) (2026-11-17)
 
 
