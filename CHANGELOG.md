@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Loginllama/authjs-loginllama/compare/authjs-loginllama-v1.1.0...authjs-loginllama-v1.1.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* stop trusting the first X-Forwarded-For entry ([#22](https://github.com/Loginllama/authjs-loginllama/issues/22)) ([253c80e](https://github.com/Loginllama/authjs-loginllama/commit/253c80ee0dc7b6e3a544b6bae0b75c597e8af3c8))
+
 ## [1.1.0](https://github.com/Loginllama/authjs-loginllama/compare/authjs-loginllama-v1.0.1...authjs-loginllama-v1.1.0) (2026-12-24)
 
 
