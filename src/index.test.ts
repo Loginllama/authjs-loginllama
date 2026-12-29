@@ -11,6 +11,7 @@ let calls: {
   identity_key: string;
   authentication_outcome: string;
   ip_address?: string;
+  ip_address_source?: string;
   user_agent?: string;
   device_id?: string;
   timezone?: string;
@@ -61,7 +62,8 @@ async function signIn(
     config = makeConfig(),
     email = 'ada@example.test',
     headers = {
-      'x-forwarded-for': '203.0.113.7, 10.0.0.1',
+      // The visitor wrote the first entry. The proxy added the second.
+      'x-forwarded-for': '198.51.100.9, 203.0.113.7',
       'user-agent': 'Mozilla/5.0 (test)'
     } as Record<string, string>,
     fields = {} as Record<string, string>
@@ -143,6 +145,7 @@ test('lets a low-risk sign-in through and reports success', async () => {
     {
       identity_key: 'ada@example.test',
       ip_address: '203.0.113.7',
+      ip_address_source: 'guessed',
       user_agent: 'Mozilla/5.0 (test)',
       authentication_outcome: 'success'
     }
