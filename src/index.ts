@@ -1,5 +1,8 @@
 import { CredentialsSignin } from '@auth/core/errors';
 import type { User } from '@auth/core/types';
+import { clientIp, type IpSource } from './client-ip.ts';
+
+export type { IpSource };
 
 export type LoginLlamaOptions = {
   /** Defaults to `process.env.LOGINLLAMA_API_KEY`. */
@@ -21,6 +24,14 @@ export type LoginLlamaOptions = {
    * also where LoginLlama sends new-login alerts.
    */
   identify?: (credentials: Partial<Record<string, unknown>>) => string;
+  /**
+   * Where the visitor's IP address comes from: 'vercel', 'cloudflare', 'fly',
+   * `{ header }` for one your proxy overwrites, or `{ trustedProxies }` to
+   * count X-Forwarded-For from the right. Without it the address is worked out
+   * from the host and the forwarding headers, and the dashboard says when that
+   * was a guess.
+   */
+  ipSource?: IpSource;
 };
 
 type Authorize = (
@@ -106,7 +117,8 @@ export const withLoginLlama = (
     apiKey = process.env.LOGINLLAMA_API_KEY,
     blockAt,
     stepUp = 'allow',
-    identify = (credentials) => String(credentials.email ?? '')
+    identify = (credentials) => String(credentials.email ?? ''),
+    ipSource
   }: LoginLlamaOptions = {}
 ): Authorize => {
   if (!apiKey) {
@@ -132,10 +144,7 @@ export const withLoginLlama = (
       },
       body: JSON.stringify({
         identity_key: identity,
-        ip_address: request.headers
-          .get('x-forwarded-for')
-          ?.split(',')[0]
-          ?.trim(),
+        ...clientIp(request.headers, ipSource),
         user_agent: request.headers.get('user-agent') ?? undefined,
         authentication_outcome: outcome,
         ...client
